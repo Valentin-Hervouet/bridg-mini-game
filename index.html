@@ -55,7 +55,7 @@
              background:linear-gradient(90deg, var(--coral), #ff9a5c, var(--mint)); transition:width .25s ease; }
   .progress-label{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:5px;
              font-size:12.5px; font-weight:700; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.4); }
-  .hud-chips{ display:flex; gap:8px; }
+  .hud-chips{ display:flex; gap:8px; flex-wrap:wrap; }
   .chip{ display:flex; align-items:center; gap:6px; padding:6px 13px; border-radius:30px; font-weight:700; font-size:14px;
          background:#fff; color:var(--ink); box-shadow:0 6px 16px rgba(20,30,60,.16); }
   .chip-ic{ font-size:15px; }
@@ -125,7 +125,32 @@
   .code-pill .copied{ display:block; margin-top:4px; font-size:10px; font-weight:600; color:var(--coral-d); opacity:.75; letter-spacing:.02em; }
   .sent-msg{ width:100%; font-size:12.5px; font-weight:600; color:#0e9c84; line-height:1.45; background:#e6faf4;
           border:1px solid #b9eade; border-radius:12px; padding:10px 12px; }
-  @media (max-height:680px){ .brand-logo{ font-size:38px } .start{ padding-top:72px } .ui-card{ padding:20px 18px } }
+
+  /* ---------- level select (start screen) ---------- */
+  .level-select{ width:100%; max-width:300px; margin:2px auto 16px; }
+  .level-title{ font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+          color:rgba(255,255,255,.95); text-shadow:0 1px 6px rgba(0,0,0,.4); margin-bottom:9px; }
+  .level-row{ display:flex; gap:7px; justify-content:center; }
+  .lvl-btn{ pointer-events:auto; cursor:pointer; flex:1; border:none; font-family:'Fredoka',sans-serif; font-weight:700;
+          font-size:21px; padding:12px 0 9px; border-radius:14px; color:#fff; background:rgba(255,255,255,.22);
+          backdrop-filter:blur(6px); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);
+          transition:transform .12s ease, background .15s ease, box-shadow .15s ease; }
+  .lvl-btn:hover{ transform:translateY(-2px); }
+  .lvl-btn .lvl-dots{ display:block; font-size:7px; line-height:1; margin-top:4px; letter-spacing:1.5px; color:#ffd49a; }
+  .lvl-btn.active{ background:#fff; color:var(--coral-d); transform:translateY(-3px);
+          box-shadow:0 12px 24px rgba(255,90,95,.45), inset 0 0 0 2px var(--coral); }
+  .lvl-btn.active .lvl-dots{ color:var(--coral); }
+  .level-desc{ margin-top:10px; font-size:12.5px; font-weight:600; min-height:16px;
+          color:rgba(255,255,255,.95); text-shadow:0 1px 6px rgba(0,0,0,.4); }
+
+  /* ---------- lives chip (HUD) ---------- */
+  .chip.lives{ gap:3px; font-size:13px; }
+  .chip.lives.danger{ animation:livesPulse .8s ease-in-out infinite; }
+  @keyframes livesPulse{ 0%,100%{ box-shadow:0 6px 16px rgba(20,30,60,.16); }
+          50%{ box-shadow:0 0 0 4px rgba(255,90,95,.55), 0 6px 16px rgba(255,90,95,.4); } }
+
+  @media (max-height:680px){ .brand-logo{ font-size:38px } .start{ padding-top:64px }
+          .ui-card{ padding:20px 18px } .level-select{ margin-bottom:10px } }
 </style>
 </head>
 <body>
@@ -156,6 +181,7 @@
           </div>
           <div class="hud-chips">
             <span class="chip"><span class="chip-ic">👥</span><span id="squadCount">1</span></span>
+            <span class="chip lives" id="livesChip"><span id="livesHearts">❤️❤️❤️</span></span>
             <span class="chip"><span class="chip-ic">🎟️</span><span id="coinCount">0</span></span>
             <span class="chip alt" id="weaponPill"><span id="weaponName">—</span></span>
           </div>
@@ -175,8 +201,19 @@
           <div class="brand-tag" id="brandTag">Meet locals &amp; travelers around real activities</div>
           <div class="start-spacer"></div>
           <div class="reward-teaser">🎁 Reach the end to unlock <b>15% off</b> your first activity</div>
+          <div class="level-select">
+            <div class="level-title">Choose your level</div>
+            <div class="level-row" id="levelRow">
+              <button class="lvl-btn" data-lvl="0">1<span class="lvl-dots">●</span></button>
+              <button class="lvl-btn" data-lvl="1">2<span class="lvl-dots">●●</span></button>
+              <button class="lvl-btn" data-lvl="2">3<span class="lvl-dots">●●●</span></button>
+              <button class="lvl-btn" data-lvl="3">4<span class="lvl-dots">●●●●</span></button>
+              <button class="lvl-btn" data-lvl="4">5<span class="lvl-dots">●●●●●</span></button>
+            </div>
+            <div class="level-desc" id="levelDesc">Level 1 · Gentle stroll</div>
+          </div>
           <button class="btn-primary big" id="playBtn">Play&nbsp;▶</button>
-          <div class="start-how">Drag to move your crowd · auto-collect people</div>
+          <div class="start-how">Drag to move your crowd · alone = 3 lives</div>
         </div>
       </div>
 
@@ -206,6 +243,21 @@
         </div>
       </div>
 
+      <!-- Lose screen -->
+      <div class="screen-ov hidden" id="loseScreen">
+        <div class="ui-card">
+          <div class="win-emoji">😵</div>
+          <div class="ui-title">Crowd scattered!</div>
+          <p class="ui-sub" id="loseSub">You ran out of lives before connecting everyone.</p>
+          <div class="reward" style="background:linear-gradient(135deg,#f1f4f8,#e6ecf3); border-color:#cdd6e2;">
+            <div class="reward-off" id="loseStat" style="color:var(--ink);">0%</div>
+            <div class="reward-desc" style="color:#7a869c;">of the bridge connected</div>
+          </div>
+          <button class="btn-primary big" id="retryBtn">Try again&nbsp;↻</button>
+          <button class="btn-ghost" id="loseMenuBtn">Choose a level</button>
+        </div>
+      </div>
+
       <div class="home-indicator"></div>
     </div>
   </div>
@@ -226,10 +278,30 @@ const CONFIG = {
   discount:     "15",                         // % off shown on the reward
   couponDesc:   "off your first Bridg activity",
   couponCode:   "BRIDG15",
-  targetConnections: 90,                      // connections needed to win (≈ enemies defeated)
   maxSquad:     60,
   startSquad:   3,
+  lives:        3,                            // last-stand lives once you're down to a lone Parisian
 };
+
+/* Five hand-tuned difficulties. Pick one on the start screen — higher = more enemies,
+   tougher/faster crowds, more "big groups" (bosses) and a longer bridge to connect.
+   target     : connections needed to win
+   spawnBase  : seconds between enemy spawns at the start (smaller = denser)
+   spawnFloor : fastest spawn interval once difficulty has ramped up
+   hp/hpRamp  : enemy hit-points = hp + difficulty*hpRamp
+   spdLo/spdHi: enemy march-speed range; spdRamp adds to it as the run goes on
+   cluster    : chance each spawn also drops a second enemy right behind it
+   diffRamp   : how fast the run heats up over time
+   scroll     : world / gate scroll speed
+   bosses     : % milestones that summon a "big group"                                       */
+const LEVELS = [
+  { n:1, label:'Gentle stroll',  target:55,  spawnBase:0.82, spawnFloor:0.46, hp:2, hpRamp:0.9, spdLo:5.2, spdHi:6.6, spdRamp:0.16, cluster:0.15, diffRamp:0.040, scroll:12,   bosses:[60] },
+  { n:2, label:'Rush hour',      target:70,  spawnBase:0.70, spawnFloor:0.38, hp:3, hpRamp:1.1, spdLo:5.8, spdHi:7.3, spdRamp:0.21, cluster:0.28, diffRamp:0.052, scroll:13,   bosses:[50] },
+  { n:3, label:'Crowded bridge', target:90,  spawnBase:0.60, spawnFloor:0.30, hp:3, hpRamp:1.3, spdLo:6.5, spdHi:8.1, spdRamp:0.26, cluster:0.38, diffRamp:0.064, scroll:14,   bosses:[40,75] },
+  { n:4, label:'Stampede',       target:112, spawnBase:0.50, spawnFloor:0.24, hp:4, hpRamp:1.5, spdLo:7.1, spdHi:8.8, spdRamp:0.31, cluster:0.48, diffRamp:0.076, scroll:15,   bosses:[35,65] },
+  { n:5, label:'Bastille day',   target:135, spawnBase:0.42, spawnFloor:0.20, hp:5, hpRamp:1.7, spdLo:7.7, spdHi:9.6, spdRamp:0.36, cluster:0.58, diffRamp:0.090, scroll:16.5, bosses:[30,55,80] },
+];
+let currentLevel = LEVELS[0];                 // selected on the start screen (default: level 1)
 
 /* ----------------------------------------------------------- tiny helpers */
 const $ = (id) => document.getElementById(id);
@@ -731,7 +803,8 @@ const Squad = {
     this.x = 0; this.targetX = 0;
   },
   setCount(n){
-    n = clamp(Math.round(n), 0, CONFIG.maxSquad);
+    const prev = this.count;
+    n = clamp(Math.round(n), 1, CONFIG.maxSquad);   // never wipe — there's always 1 lone Parisian ("you")
     while(this.members.length < n){
       const c = this.pool.pop() || makeCharacter(false);
       c.visible = true; this.group.add(c); this.members.push(c);
@@ -741,7 +814,10 @@ const Squad = {
     }
     this.count = n;
     $('squadCount').textContent = n;
-    if(n <= 0) this.setCount(1); // never fully wipe — keep the run winnable
+    // once you're alone the lives system kicks in — flag it on the HUD and warn once
+    const chip = $('livesChip');
+    if(chip) chip.classList.toggle('danger', n<=1 && state.mode==='play');
+    if(state.mode==='play' && prev>1 && n<=1) showToast('Alone! Defend your ❤️','#ff5a5f');
   },
   layout(){
     // grid formation, centred, rows stacking toward the camera
@@ -865,10 +941,11 @@ function spawnEnemy(opts){
   e.scale.setScalar(scl);
   const x = opts.x!==undefined ? opts.x : rand(-ROAD_HALF+0.8, ROAD_HALF-0.8);
   e.position.set(x, 0, opts.z!==undefined ? opts.z : ENEMY_SPAWN_Z - rand(0,14));
-  const hp = boss ? 150 : 3 + Math.floor(state.difficulty*1.4);
+  const lvl = state.level;
+  const hp = boss ? (110 + lvl.n*32) : (lvl.hp + Math.floor(state.difficulty*lvl.hpRamp));
   e.userData = Object.assign(e.userData||{}, {
     enemy:true, boss, hp, maxHp:hp,
-    speed: boss ? 3.4 : rand(6.5,8.5) + state.difficulty*0.25,
+    speed: boss ? (3.0 + lvl.n*0.22) : (rand(lvl.spdLo, lvl.spdHi) + state.difficulty*lvl.spdRamp),
     worth: boss ? 12 : 1, hitFlash:0, phase:Math.random()*6,
   });
   if(boss){ e.userData.bar = makeBossBar(); scene.add(e.userData.bar.group); Sound.boss(); state.boss = e; }
@@ -901,8 +978,13 @@ function updateEnemies(dt, t){
     }
     // reached the squad?
     if(e.position.z >= SQUAD_Z - 0.6){
-      const dmg = u.boss ? 8 : 1 + (Math.random()<0.4?1:0);
-      Squad.setCount(Squad.count - dmg);
+      if(Squad.count <= 1){
+        // last stand: no crowd left to absorb the hit → it costs a life
+        loseLife(u.boss ? 2 : 1);
+      } else {
+        const dmg = u.boss ? 8 : 1 + (Math.random()<0.4?1:0);
+        Squad.setCount(Squad.count - dmg);
+      }
       shake(u.boss?0.5:0.18);
       spawnPoof(e.position.x, 1.2, e.position.z, u.boss?0x999999:0x888888, u.boss?40:14);
       retireEnemy(i, false);
@@ -1122,42 +1204,59 @@ function handleHits(){
 
 /* ============================ STATE & SPAWNING ========================= */
 const state = {
-  mode:'menu',            // menu | play | win
+  mode:'menu',            // menu | play | win | lose
+  level: LEVELS[0],       // the chosen difficulty (see LEVELS)
+  lives: CONFIG.lives,
   connections:0,
   coins:0,
   difficulty:0,
-  scroll:14,              // forward world speed for gates/pickups/coins
+  scroll:14,              // forward world speed for gates/pickups/coins (set from the level on reset)
   enemyTimer:0,
   gateTimer:3.0,
   pickupTimer:8,
   boss:null,
-  bossFired:{ 40:false, 75:false },
+  bossesDone:[],          // one flag per milestone in level.bosses
   shakeAmt:0,
 };
 function resetState(){
   state.mode='play'; state.connections=0; state.coins=0; state.difficulty=0;
+  state.lives=CONFIG.lives;
+  state.scroll=state.level.scroll;
   state.enemyTimer=0.5; state.gateTimer=3.2; state.pickupTimer=7; state.boss=null;
-  state.bossFired={40:false,75:false}; state.shakeAmt=0;
-  $('coinCount').textContent='0'; updateBar();
+  state.bossesDone=state.level.bosses.map(()=>false); state.shakeAmt=0;
+  $('coinCount').textContent='0'; updateLivesHud(); updateBar();
 }
 function addConnections(n){
   state.connections += n;
   updateBar();
-  if(state.connections >= CONFIG.targetConnections && state.mode==='play') win();
+  if(state.connections >= state.level.target && state.mode==='play') win();
 }
 function updateBar(){
-  const pct = clamp(state.connections/CONFIG.targetConnections, 0, 1);
+  const pct = clamp(state.connections/state.level.target, 0, 1);
   $('barFill').style.width = (pct*100).toFixed(1)+'%';
   $('barPct').textContent = Math.round(pct*100)+'%';
 }
+function updateLivesHud(){
+  let s=''; for(let i=0;i<CONFIG.lives;i++) s += (i<state.lives ? '❤️' : '🤍');
+  $('livesHearts').textContent = s;
+}
+function loseLife(k){
+  if(state.mode!=='play') return;
+  state.lives = Math.max(0, state.lives - (k||1));
+  updateLivesHud();
+  shake(0.4); flashScreen();
+  if(state.lives<=0){ lose(); }
+  else { Sound.hit(); showToast(state.lives+' ❤️ left!', '#ff5a5f'); }
+}
 function spawnLogic(dt, t){
-  state.difficulty += dt*0.06;
+  const lvl = state.level;
+  state.difficulty += dt*lvl.diffRamp;
   // enemies — continuous stream, occasionally clustered
   state.enemyTimer -= dt;
   if(state.enemyTimer<=0 && !state.boss){
-    state.enemyTimer = clamp(0.62 - state.difficulty*0.02, 0.28, 0.62);
+    state.enemyTimer = clamp(lvl.spawnBase - state.difficulty*0.02, lvl.spawnFloor, lvl.spawnBase);
     spawnEnemy();
-    if(Math.random()<0.35){ spawnEnemy({ z:ENEMY_SPAWN_Z-rand(3,9) }); }
+    if(Math.random()<lvl.cluster){ spawnEnemy({ z:ENEMY_SPAWN_Z-rand(3,9) }); }
   }
   // gates
   state.gateTimer -= dt;
@@ -1165,10 +1264,13 @@ function spawnLogic(dt, t){
   // pickups
   state.pickupTimer -= dt;
   if(state.pickupTimer<=0){ state.pickupTimer = rand(9, 14); spawnPickup(); }
-  // bosses at milestones
-  const pct = state.connections/CONFIG.targetConnections*100;
-  if(pct>=40 && !state.bossFired[40] && !state.boss){ state.bossFired[40]=true; spawnEnemy({boss:true,x:0}); showToast('Big group! 👥','#ff5a5f'); }
-  if(pct>=75 && !state.bossFired[75] && !state.boss){ state.bossFired[75]=true; spawnEnemy({boss:true,x:0}); showToast('Big group! 👥','#ff5a5f'); }
+  // "big groups" (bosses) at this level's % milestones
+  const pct = state.connections/lvl.target*100;
+  lvl.bosses.forEach((bp, idx)=>{
+    if(pct>=bp && !state.bossesDone[idx] && !state.boss){
+      state.bossesDone[idx]=true; spawnEnemy({boss:true,x:0}); showToast('Big group! 👥','#ff5a5f');
+    }
+  });
 }
 
 /* ============================ WORLD SCROLL ============================= */
@@ -1272,16 +1374,8 @@ function animate(){
 }
 
 /* ============================ FLOW ==================================== */
-function startGame(){
-  Sound.unlock();
-  screenEl.classList.add('playing');
-  $('startScreen').classList.add('hidden');
-  $('winScreen').classList.add('hidden');
-  $('emailForm').classList.remove('hidden');
-  $('couponReveal').classList.add('hidden');
-  $('emailInput').value=''; $('emailHint').textContent='';
-  $('hint').style.opacity='1';
-  // clear any leftovers — recycle into pools instead of orphaning meshes in the scene
+// recycle every spawned thing back into its pool — shared by start / win / lose / menu
+function clearField(){
   while(enemies.length){ const e=enemies.pop();
     if(e.userData.boss){ if(e.userData.bar){ scene.remove(e.userData.bar.group); e.userData.bar=null; } scene.remove(e); }
     else { e.visible=false; e.scale.setScalar(1); enemyPool.push(e); }
@@ -1291,6 +1385,19 @@ function startGame(){
   while(coins.length){ const c=coins.pop(); c.visible=false; coinPool.push(c); }
   while(projectiles.length){ const p=projectiles.pop(); p.visible=false; projPool.push(p); }
   state.boss=null;
+}
+function startGame(){
+  Sound.unlock();
+  state.level = currentLevel;                 // lock in the chosen difficulty
+  screenEl.classList.add('playing');
+  $('startScreen').classList.add('hidden');
+  $('winScreen').classList.add('hidden');
+  $('loseScreen').classList.add('hidden');
+  $('emailForm').classList.remove('hidden');
+  $('couponReveal').classList.add('hidden');
+  $('emailInput').value=''; $('emailHint').textContent='';
+  $('hint').style.opacity='1';
+  clearField();
   Squad.setCount(CONFIG.startSquad);
   Squad.x=0; Squad.targetX=0; Squad.setWeapon('default');
   resetState();
@@ -1298,21 +1405,37 @@ function startGame(){
   for(let i=0;i<13;i++){ spawnEnemy({ z: -16 - i*4.4 - Math.random()*2 }); }
 }
 function win(){
-  if(state.mode==='win') return;       // guard against multiple triggers in one frame
+  if(state.mode!=='play') return;      // guard against multiple triggers / firing after a loss
   state.mode='win';
   screenEl.classList.remove('playing');
   Sound.win();
-  // clear the field so no boss/enemies linger behind the win card
-  while(enemies.length){ const e=enemies.pop();
-    if(e.userData.boss){ if(e.userData.bar){ scene.remove(e.userData.bar.group); e.userData.bar=null; } scene.remove(e); }
-    else { e.visible=false; e.scale.setScalar(1); enemyPool.push(e); }
-  }
-  while(gates.length){ scene.remove(gates.pop()); }
-  while(pickups.length){ scene.remove(pickups.pop()); }
-  state.boss=null;
+  clearField();                        // so no boss/enemies linger behind the win card
   $('hint').style.opacity='0';
   bigConfetti();
   setTimeout(()=>{ $('winScreen').classList.remove('hidden'); }, 700);
+}
+function lose(){
+  if(state.mode!=='play') return;
+  state.mode='lose';
+  screenEl.classList.remove('playing');
+  Sound.boss();
+  clearField();
+  $('hint').style.opacity='0';
+  const pct = Math.round(clamp(state.connections/state.level.target, 0, 1)*100);
+  $('loseStat').textContent = pct+'%';
+  $('loseSub').textContent = 'Level '+state.level.n+' got you — you ran out of lives at '+pct+'%.';
+  setTimeout(()=>{ $('loseScreen').classList.remove('hidden'); }, 500);
+}
+// back to the start / level-select screen
+function goToMenu(){
+  state.mode='menu';
+  screenEl.classList.remove('playing');
+  $('winScreen').classList.add('hidden');
+  $('loseScreen').classList.add('hidden');
+  $('startScreen').classList.remove('hidden');
+  $('livesChip').classList.remove('danger');
+  clearField();
+  Squad.setCount(CONFIG.startSquad);
 }
 
 /* ----- confetti for the win screen (DOM) ----- */
@@ -1342,8 +1465,20 @@ function bindUI(){
   $('couponDesc').textContent = CONFIG.couponDesc;
   $('couponCode').textContent = CONFIG.couponCode;
 
+  // level picker on the start screen
+  const lvlBtns = Array.from(document.querySelectorAll('.lvl-btn'));
+  function selectLevel(idx){
+    currentLevel = LEVELS[idx];
+    lvlBtns.forEach((b,i)=> b.classList.toggle('active', i===idx));
+    $('levelDesc').textContent = 'Level '+currentLevel.n+' · '+currentLevel.label;
+  }
+  lvlBtns.forEach((b,i)=> b.addEventListener('click', ()=>selectLevel(i)));
+  selectLevel(0);
+
   $('playBtn').addEventListener('click', startGame);
-  $('replayBtn').addEventListener('click', startGame);
+  $('replayBtn').addEventListener('click', goToMenu);   // win → pick another level
+  $('retryBtn').addEventListener('click', startGame);   // lose → retry same level
+  $('loseMenuBtn').addEventListener('click', goToMenu);
 
   // email capture → reveal code (placeholder: any non-empty value works)
   $('emailForm').addEventListener('submit', (e)=>{
